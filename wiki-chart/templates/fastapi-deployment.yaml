@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wiki.fullname" . }}-fastapi
+spec:
+  replicas: {{ .Values.fastapi.replicas }}
+  selector:
+    matchLabels:
+      app: {{ include "wiki.fullname" . }}-fastapi
+  template:
+    metadata:
+      labels:
+        app: {{ include "wiki.fullname" . }}-fastapi
+    spec:
+      containers:
+        - name: fastapi
+          image: {{ .Values.fastapi.image_name | quote }}
+          imagePullPolicy: {{ .Values.fastapi.imagePullPolicy }}
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: {{ printf "postgresql+asyncpg://%s:%s@%s-postgres:5432/%s" .Values.postgres.user .Values.postgres.password (include "wiki.fullname" .) .Values.postgres.database | quote }}
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+{{ toYaml .Values.fastapi.resources | indent 12 }}

@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wiki.fullname" . }}-grafana-dashboard
+data:
+  creation-dashboard.json: |
+    {
+      "uid": "creation-dashboard-678",
+      "title": "Creation",
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "5s",
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Creation rate over time",
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 0
+          },
+          "targets": [
+            {
+              "expr": "rate(users_created_total[1m])",
+              "legendFormat": "users/s",
+              "refId": "A"
+            },
+            {
+              "expr": "rate(posts_created_total[1m])",
+              "legendFormat": "posts/s",
+              "refId": "B"
+            }
+          ]
+        }
+      ]
+    }
