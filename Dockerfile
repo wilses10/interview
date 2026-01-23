@@ -17,6 +17,7 @@ WORKDIR /workspace
 COPY wiki-service /workspace/wiki-service
 COPY wiki-chart /workspace/wiki-chart
 COPY start.sh /usr/local/bin/start.sh
+RUN chmod +x /usr/local/bin/start.sh
 
 EXPOSE 8080
 CMD ["/usr/local/bin/start.sh"]
