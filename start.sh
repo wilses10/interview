@@ -1,8 +1,13 @@
 #!/usr/bin/env sh
 set -e
 
+# Force Docker client to use the local dind socket (avoid tcp://docker:2375)
+unset DOCKER_HOST
+export DOCKER_HOST=unix:///var/run/docker.sock
+
 # Start Docker daemon (Docker-in-Docker)
 dockerd-entrypoint.sh >/var/log/dockerd.log 2>&1 &
+
 # Wait for Docker
 for i in $(seq 1 60); do
   if docker info >/dev/null 2>&1; then
@@ -11,7 +16,14 @@ for i in $(seq 1 60); do
   sleep 1
 done
 
-# Create k3d cluster (Traefik ingress enabled by default)
+# If docker is still not ready, print logs and exit
+if ! docker info >/dev/null 2>&1; then
+  echo "Docker daemon failed to start. Logs:"
+  tail -n 200 /var/log/dockerd.log || true
+  exit 1
+fi
+
+# Create k3d cluster
 k3d cluster create wiki \
   --servers 1 --agents 1 \
   -p "8080:80@loadbalancer" \
@@ -41,5 +53,4 @@ echo " - FastAPI:   http://localhost:8080/users (and /posts, /metrics)"
 echo " - Grafana:   http://localhost:8080/Grafana/d/creation-dashboard-678/creation"
 echo ""
 
-# Keep container running
 tail -f /dev/null
